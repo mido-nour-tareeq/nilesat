@@ -112,7 +112,7 @@ footer a{color:#7fb0e6;text-decoration:none}
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=2"></script>
+<script src="data.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
 <script>
 function nilesatBoot(){
@@ -246,6 +246,12 @@ function nilesatBoot(){
     pmodal.classList.remove('show'); perr.style.display='none';
   }
   function playStream(url, title){
+    if (url && url.indexOf('api:') === 0){
+      fetch(url.slice(4)).then(function(r){ return r.json(); }).then(function(j){
+        if (j && j.url){ playStream(j.url, title); } else { ptitle.textContent = title || ''; pmodal.classList.add('show'); perr.style.display='block'; }
+      }).catch(function(){ ptitle.textContent = title || ''; pmodal.classList.add('show'); perr.style.display='block'; });
+      return;
+    }
     if (window.NilesatNative && window.NilesatNative.openStream){
       window.NilesatNative.openStream(url, title);
       return;
