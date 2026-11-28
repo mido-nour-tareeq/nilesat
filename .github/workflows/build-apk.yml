@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     paths:
-      - 'android-src.b64'
+      - 'android/**'
       - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
@@ -16,9 +16,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack android project
-        run: base64 -d android-src.b64 | tar xz
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -30,6 +27,17 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Prepare signing key from secret
+        env:
+          SIGN_BUNDLE: ${{ secrets.SIGN_BUNDLE }}
+        run: |
+          test -n "$SIGN_BUNDLE" || { echo "signing secret missing"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/sign"
+          echo "$SIGN_BUNDLE" | base64 -d | tar xz -C "$RUNNER_TEMP/sign"
+          echo "SIGN_KEYSTORE=$RUNNER_TEMP/sign/release.jks" >> "$GITHUB_ENV"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/sign/release.pw")"
+          echo "SIGN_PASSWORD=$(cat "$RUNNER_TEMP/sign/release.pw")" >> "$GITHUB_ENV"
+
       - name: Build release APK
         run: gradle -p android assembleRelease
 
@@ -39,6 +47,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2
-          name: ترددات نايل سات 1.2
+          tag_name: v2.0
+          name: ترددات نايل سات 2.0 (مفتاح توقيع جديد)
           files: nilesat.apk
+          body: نسخة بمفتاح توقيع جديد. احذف النسخة القديمة قبل التثبيت.
