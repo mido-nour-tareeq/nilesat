@@ -112,10 +112,10 @@ footer a{color:#7fb0e6;text-decoration:none}
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="data.js"></script>
+<script src="data.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
 <script>
-(function(){
+function nilesatBoot(){
   var D = window.NILESAT || {c:[],u:''};
   var all = D.c;
   document.getElementById('upd').textContent = D.u || '';
@@ -297,6 +297,22 @@ footer a{color:#7fb0e6;text-decoration:none}
   }
 
   render();
+}
+
+// Self-heal: if the cached data.js predates the stream field (rows without 13 columns),
+// fetch a fresh copy once and boot again. Fixes stale WebView/browser cache.
+(function(){
+  function rowsOk(d){ return d && d.c && d.c.length && d.c[0].length >= 13; }
+  if (!rowsOk(window.NILESAT) && !window.__nilesatRetried){
+    window.__nilesatRetried = true;
+    var s = document.createElement('script');
+    s.src = 'data.js?v=' + Date.now();
+    s.onload = function(){ nilesatBoot(); };
+    s.onerror = function(){ nilesatBoot(); };
+    document.head.appendChild(s);
+    return;
+  }
+  nilesatBoot();
 })();
 </script>
 </body>
