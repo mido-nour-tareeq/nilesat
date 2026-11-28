@@ -109,6 +109,7 @@ footer a{color:#7fb0e6;text-decoration:none}
   <div class="pbar"><span class="t" id="ptitle"></span><button class="pclose" id="pclose">✕ إغلاق</button></div>
   <div class="perr" id="perr">مش قادر أشغّل القناة دلوقتي. جرّب تاني بعد شوية.</div>
   <video id="pvideo" controls playsinline></video>
+  <iframe id="pyt" style="display:none;width:100%;flex:1;border:0;min-height:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -237,15 +238,26 @@ function nilesatBoot(){
   // ---- live player ----
   var pmodal = document.getElementById('pmodal');
   var pvideo = document.getElementById('pvideo');
+  var pyt = document.getElementById('pyt');
   var ptitle = document.getElementById('ptitle');
   var perr = document.getElementById('perr');
   var hls = null;
   function stopPlayer(){
     if (hls){ try{hls.destroy();}catch(e){} hls=null; }
     pvideo.pause(); pvideo.removeAttribute('src'); pvideo.load();
+    pyt.style.display='none'; pyt.removeAttribute('src'); pvideo.style.display='';
     pmodal.classList.remove('show'); perr.style.display='none';
   }
   function playStream(url, title){
+    if (url && url.indexOf('yt:') === 0){
+      ptitle.textContent = title || '';
+      pmodal.classList.add('show'); perr.style.display='none';
+      if (hls){ try{hls.destroy();}catch(e){} hls=null; }
+      pvideo.pause(); pvideo.style.display='none';
+      pyt.style.display='';
+      pyt.src = 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + url.slice(3) + '&autoplay=1&mute=0&rel=0';
+      return;
+    }
     if (url && url.indexOf('api:') === 0){
       fetch(url.slice(4)).then(function(r){ return r.json(); }).then(function(j){
         if (j && j.url){ playStream(j.url, title); } else { ptitle.textContent = title || ''; pmodal.classList.add('show'); perr.style.display='block'; }
@@ -256,6 +268,7 @@ function nilesatBoot(){
       window.NilesatNative.openStream(url, title);
       return;
     }
+    pyt.style.display='none'; pyt.removeAttribute('src'); pvideo.style.display='';
     ptitle.textContent = title || '';
     pmodal.classList.add('show'); perr.style.display='none';
     function fail(){ perr.style.display='block'; }
