@@ -54,6 +54,19 @@ main{padding:10px 12px 0}
 .copy{background:rgba(37,192,138,.15);border:1px solid var(--acc2);color:#7ff0c4;font-size:11.5px;
   padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .copy:active{background:rgba(37,192,138,.3)}
+.play{background:rgba(37,192,138,.9);border:0;color:#04160e;font-size:12px;font-weight:700;
+  padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.play:active{background:#7ff0c4}
+.b.live{color:#ffd97f;border-color:#7a5e1d;background:rgba(240,180,41,.14)}
+.pmodal{position:fixed;inset:0;background:rgba(2,6,14,.96);z-index:60;display:none;
+  flex-direction:column;align-items:stretch}
+.pmodal.show{display:flex}
+.pbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;
+  background:#0d1626;border-bottom:1px solid #1d2b45}
+.pbar .t{font-size:14px;font-weight:700}
+.pclose{background:#223452;border:0;color:var(--txt);font-size:14px;padding:7px 14px;border-radius:8px;cursor:pointer}
+.pmodal video{width:100%;flex:1;background:#000;min-height:0}
+.perr{color:#ffb4a3;font-size:13px;padding:10px 14px;display:none;text-align:center}
 .satline{font-size:11px;color:#7f92b3;margin-top:6px}
 .empty{text-align:center;color:var(--dim);padding:40px 10px;font-size:14px}
 footer{margin:22px 6px 10px;color:#67799a;font-size:11px;line-height:1.7;text-align:center}
@@ -88,12 +101,19 @@ footer a{color:#7fb0e6;text-decoration:none}
 
 <footer>
   المصدر: KingOfSat — آخر تحديث للبيانات: <span id="upd"></span><br>
+  زرار التشغيل بيظهر بس للقنوات المفتوحة اللي ليها بث مباشر رسمي من موقعها، واتأكدنا إنه شغال.<br>
   القنوات المشفّرة محتاجة اشتراك رسمي من صاحبها، والتطبيق ده للاستعلام بس.<br>
   الترددات بتتغيّر مع الوقت — لو قناة مش شغالة جرّب تحديث البرنامج.
 </footer>
+<div class="pmodal" id="pmodal">
+  <div class="pbar"><span class="t" id="ptitle"></span><button class="pclose" id="pclose">✕ إغلاق</button></div>
+  <div class="perr" id="perr">مش قادر أشغّل القناة دلوقتي. جرّب تاني بعد شوية.</div>
+  <video id="pvideo" controls playsinline></video>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js" defer></script>
 <script>
 (function(){
   var D = window.NILESAT || {c:[],u:''};
@@ -133,7 +153,7 @@ footer a{color:#7fb0e6;text-decoration:none}
     b.onclick = function(){ catSel = c; paintChips(catsEl, b); render(); };
     catsEl.appendChild(b);
   });
-  var ACC = [['all','كل القنوات'],['free','مفتوحة'],['paid','مشفّرة']];
+  var ACC = [['all','كل القنوات'],['free','مفتوحة'],['paid','مشفّرة'],['live','▶ بث مباشر']];
   var accEl = document.getElementById('access');
   ACC.forEach(function(a,i){
     var b = document.createElement('button');
@@ -172,6 +192,7 @@ footer a{color:#7fb0e6;text-decoration:none}
       if (catSel !== 'الكل' && x[2] !== catSel) continue;
       if (accSel === 'free' && x[9]) continue;
       if (accSel === 'paid' && !x[9]) continue;
+      if (accSel === 'live' && !x[12]) continue;
       if (q && !(x._s.indexOf(q) >= 0 || (qc && x._c.indexOf(qc) >= 0))) continue;
       out.push(x);
     }
@@ -197,10 +218,12 @@ footer a{color:#7fb0e6;text-decoration:none}
             (free ? '<span class="b free">مفتوحة</span>'
                   : '<span class="b paid">مشفّرة' + (x[9] ? ' · ' + esc(x[9]) : '') + '</span>') +
             (x[10] ? '<span class="b">' + esc(x[10]) + '</span>' : '') +
+            (x[12] ? '<span class="b live">بث مباشر</span>' : '') +
           '</div>' +
         '</div></div>' +
         '<div class="freq"><div class="f"><b>' + esc(x[3]) + '</b> ' + esc(x[4]) + ' · ' + esc(x[5]) + ' · ' + esc(x[6]) + '</div>' +
           '<button class="copy" data-f="' + esc(x[3] + ' ' + x[4] + ' ' + x[5] + ' ' + x[6]) + '">نسخ</button>' +
+          (x[12] ? '<button class="play" data-u="' + esc(x[12]) + '" data-t="' + esc(primary) + '">▶ شغّل</button>' : '') +
         '</div>' +
         '<div class="satline">' + esc(x[7]) + ' — 7° غرب</div>' +
       '</div>';
@@ -211,7 +234,43 @@ footer a{color:#7fb0e6;text-decoration:none}
     listEl.innerHTML = html;
   }
 
+  // ---- live player ----
+  var pmodal = document.getElementById('pmodal');
+  var pvideo = document.getElementById('pvideo');
+  var ptitle = document.getElementById('ptitle');
+  var perr = document.getElementById('perr');
+  var hls = null;
+  function stopPlayer(){
+    if (hls){ try{hls.destroy();}catch(e){} hls=null; }
+    pvideo.pause(); pvideo.removeAttribute('src'); pvideo.load();
+    pmodal.classList.remove('show'); perr.style.display='none';
+  }
+  function playStream(url, title){
+    if (window.NilesatNative && window.NilesatNative.openStream){
+      window.NilesatNative.openStream(url, title);
+      return;
+    }
+    ptitle.textContent = title || '';
+    pmodal.classList.add('show'); perr.style.display='none';
+    function fail(){ perr.style.display='block'; }
+    if (window.Hls && window.Hls.isSupported()){
+      hls = new Hls({liveSyncDurationCount:3});
+      hls.on(Hls.Events.ERROR, function(ev, data){ if (data && data.fatal) fail(); });
+      hls.loadSource(url); hls.attachMedia(pvideo);
+      pvideo.play().catch(function(){});
+    } else if (pvideo.canPlayType('application/vnd.apple.mpegurl')){
+      pvideo.src = url; pvideo.play().catch(function(){});
+      pvideo.onerror = fail;
+    } else {
+      fail();
+    }
+  }
+  document.getElementById('pclose').onclick = stopPlayer;
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') stopPlayer(); });
+
   listEl.addEventListener('click', function(e){
+    var pl = e.target.closest ? e.target.closest('.play') : null;
+    if (pl){ playStream(pl.getAttribute('data-u'), pl.getAttribute('data-t')); return; }
     var b = e.target.closest ? e.target.closest('.copy') : null;
     if (!b) return;
     var txt = b.getAttribute('data-f');
