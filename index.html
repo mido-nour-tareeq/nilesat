@@ -318,20 +318,14 @@ function nilesatBoot(){
   render();
 }
 
-// Self-heal: if the cached data.js predates the stream field (rows without 13 columns),
-// fetch a fresh copy once and boot again. Fixes stale WebView/browser cache.
+// Always boot from a fresh copy of data.js (timestamp query defeats WebView/browser cache).
+// If the fresh fetch fails (offline), boot whatever the static tag already loaded.
 (function(){
-  function rowsOk(d){ return d && d.c && d.c.length && d.c[0].length >= 13; }
-  if (!rowsOk(window.NILESAT) && !window.__nilesatRetried){
-    window.__nilesatRetried = true;
-    var s = document.createElement('script');
-    s.src = 'data.js?v=' + Date.now();
-    s.onload = function(){ nilesatBoot(); };
-    s.onerror = function(){ nilesatBoot(); };
-    document.head.appendChild(s);
-    return;
-  }
-  nilesatBoot();
+  var s = document.createElement('script');
+  s.src = 'data.js?v=' + Date.now();
+  s.onload = function(){ nilesatBoot(); };
+  s.onerror = function(){ nilesatBoot(); };
+  document.head.appendChild(s);
 })();
 </script>
 </body>
