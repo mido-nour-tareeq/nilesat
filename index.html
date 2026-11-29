@@ -265,15 +265,15 @@ function nilesatBoot(){
     pmodal.classList.remove('show'); perr.style.display='none';
   }
   function playStream(url, title){
-    if (url && (url.indexOf('yt:') === 0 || url.indexOf('dm:') === 0)){
+    if (url && (url.indexOf('yt:') === 0 || url.indexOf('mp:') === 0)){
       ptitle.textContent = title || '';
       pmodal.classList.add('show'); perr.style.display='none';
       if (hls){ try{hls.destroy();}catch(e){} hls=null; }
       pvideo.pause(); pvideo.style.display='none';
       pyt.style.display='';
       var eid = url.slice(3);
-      if (url.indexOf('dm:') === 0){
-        pyt.src = 'https://www.dailymotion.com/embed/video/' + eid + '?autoplay=1';
+      if (url.indexOf('mp:') === 0){
+        pyt.src = 'https://www.maspero.eg/stream/' + eid;
       } else if (eid.indexOf('UC') === 0){
         pyt.src = 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + eid + '&autoplay=1&rel=0';
       } else {
