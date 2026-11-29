@@ -47,7 +47,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0
-          name: ترددات نايل سات 2.0 (مفتاح توقيع جديد)
+          tag_name: v2.1
+          name: ترددات نايل سات 2.1
           files: nilesat.apk
-          body: نسخة بمفتاح توقيع جديد. احذف النسخة القديمة قبل التثبيت.
+          body: قنوات جديدة للبث المباشر: القاهرة الإخبارية وقنوات التلفزيون المصري (الأولى والثانية ونايل نيوز وماسبيرو زمان). وزرار Watch It الرسمي.
