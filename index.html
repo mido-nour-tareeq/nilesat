@@ -74,6 +74,14 @@ footer a{color:#7fb0e6;text-decoration:none}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1e8f6b;color:#fff;
   padding:9px 16px;border-radius:20px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.witile{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#2a0f2e,#4a1230 55%,#7a1f3d);
+  border:1px solid #7a2b4a;border-radius:14px;padding:11px 12px;margin:2px 0 12px;cursor:pointer}
+.wilogo{font-weight:800;font-size:15px;color:#fff;letter-spacing:.5px;flex:0 0 auto}
+.wilogo b{color:var(--gold)}
+.witxt{flex:1;min-width:0}
+.wih{font-size:13.5px;font-weight:700;color:#ffe9f1}
+.wis{font-size:11px;color:#e8b9c9;margin-top:2px}
+.wiarr{font-size:22px;color:#ffb3c8;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -96,6 +104,14 @@ footer a{color:#7fb0e6;text-decoration:none}
 
 <main>
   <div class="count"><span id="cnt"></span><span id="sortinfo">مرتبة أبجديًا</span></div>
+  <div class="witile" id="witile" role="button" tabindex="0">
+    <div class="wilogo">WATCH <b>IT</b></div>
+    <div class="witxt">
+      <div class="wih">ON و DMC و الحياة و أقوى المسلسلات والأفلام</div>
+      <div class="wis">حصريًا على Watch It باشتراك رسمي — اضغط هنا لفتح الموقع أو التطبيق</div>
+    </div>
+    <div class="wiarr">‹</div>
+  </div>
   <div id="list"></div>
 </main>
 
@@ -249,13 +265,20 @@ function nilesatBoot(){
     pmodal.classList.remove('show'); perr.style.display='none';
   }
   function playStream(url, title){
-    if (url && url.indexOf('yt:') === 0){
+    if (url && (url.indexOf('yt:') === 0 || url.indexOf('dm:') === 0)){
       ptitle.textContent = title || '';
       pmodal.classList.add('show'); perr.style.display='none';
       if (hls){ try{hls.destroy();}catch(e){} hls=null; }
       pvideo.pause(); pvideo.style.display='none';
       pyt.style.display='';
-      pyt.src = 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + url.slice(3) + '&autoplay=1&mute=0&rel=0';
+      var eid = url.slice(3);
+      if (url.indexOf('dm:') === 0){
+        pyt.src = 'https://www.dailymotion.com/embed/video/' + eid + '?autoplay=1';
+      } else if (eid.indexOf('UC') === 0){
+        pyt.src = 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + eid + '&autoplay=1&rel=0';
+      } else {
+        pyt.src = 'https://www.youtube-nocookie.com/embed/' + eid + '?autoplay=1&rel=0';
+      }
       return;
     }
     if (url && url.indexOf('api:') === 0){
@@ -326,6 +349,21 @@ function nilesatBoot(){
   s.onload = function(){ nilesatBoot(); };
   s.onerror = function(){ nilesatBoot(); };
   document.head.appendChild(s);
+})();
+</script>
+<script>
+(function(){
+  var t = document.getElementById('witile');
+  if (!t) return;
+  function openWI(){
+    var u = 'https://www.watchit.com/';
+    try {
+      if (window.NilesatNative && NilesatNative.openExternal){ NilesatNative.openExternal(u); return; }
+    } catch(e){}
+    window.open(u, '_blank');
+  }
+  t.addEventListener('click', openWI);
+  t.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') openWI(); });
 })();
 </script>
 </body>
